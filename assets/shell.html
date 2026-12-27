@@ -1,0 +1,25 @@
+<!doctype html><html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"><meta name="referrer" content="no-referrer"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src data: blob:; script-src 'unsafe-inline'; style-src 'unsafe-inline'; font-src data:; connect-src 'none'; object-src 'none'; base-uri 'none'; frame-src 'none'; form-action 'none'"><title>Body Atlas · Local report viewer</title><style>/*STYLES*/</style></head><body autocomplete="off" spellcheck="false" translate="no">
+<div id="layout">
+<aside id="sidebar">
+<button class="brand" data-act="home" aria-label="Body Atlas home"><svg viewBox="0 0 42 42" width="36" height="36" fill="none" stroke-width="2"><g stroke="#53e3ff"><ellipse cx="21" cy="21" rx="17" ry="8" transform="rotate(60 21 21)"/><ellipse cx="21" cy="21" rx="17" ry="8" transform="rotate(-60 21 21)"/></g><ellipse stroke="#2a91ff" cx="21" cy="21" rx="18" ry="8"/><circle fill="#7bfaff" cx="21" cy="21" r="3.3"/></svg>Body<span>Atlas</span></button>
+<button id="profile" data-act="case" aria-label="Open case file" title="Open case file"><img width="44" height="44" alt="Case portrait" src="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSIxMjAiIGhlaWdodD0iMTIwIiB2aWV3Qm94PSIwIDAgMTIwIDEyMCI+PGRlZnM+PGxpbmVhckdyYWRpZW50IGlkPSJiIiB4Mj0iLjg4IiB5Mj0iMSI+PHN0b3Agc3RvcC1jb2xvcj0iIzUxOGZhZCIvPjxzdG9wIG9mZnNldD0iMSIgc3RvcC1jb2xvcj0iIzExMmE0YSIvPjwvbGluZWFyR3JhZGllbnQ+PGxpbmVhckdyYWRpZW50IGlkPSJnIiB4MT0iLjEiIHgyPSIuOSIgeTI9IjEiPjxzdG9wIHN0b3AtY29sb3I9IiNlMGY1ZmYiLz48c3RvcCBvZmZzZXQ9IjEiIHN0b3AtY29sb3I9IiM4YWI2ZDEiLz48L2xpbmVhckdyYWRpZW50PjwvZGVmcz48Y2lyY2xlIGZpbGw9InVybCgjYikiIGN4PSI2MCIgY3k9IjYwIiByPSI2MCIvPjxnIGZpbGw9InVybCgjZykiPjxwYXRoIGQ9Ik03IDEyMFE4IDgwIDQ3IDc2di0xNWgyNnYxNXEzOSA1IDQwIDQ0WiIvPjxlbGxpcHNlIGN4PSI2MCIgY3k9IjQ3IiByeD0iMjQiIHJ5PSIyOSIvPjwvZz48cGF0aCBmaWxsPSIjNTY4MjljIiBkPSJNNDcgNzBxMTQgMTIgMjYgMHY0cS0xMSAxNS0yNiA4WiIgb3BhY2l0eT0iLjM1Ii8+PC9zdmc+"><span><strong>New case</strong><small>No report yet</small></span><i data-i="right"></i></button>
+<nav id="systems" aria-label="Body systems"></nav>
+<div class="side-bottom"><button data-act="sources"><i data-i="book"></i>Guide &amp; sources</button><button data-act="privacy"><i data-i="shield"></i>Private &amp; offline</button></div>
+</aside>
+<header><button id="mobileMenu" data-act="menu" aria-label="Body systems"><i data-i="menu"></i></button><nav id="tabs" aria-label="Workspace"><button data-tab="atlas"><i data-i="box"></i>Anatomy</button><button data-tab="results"><i data-i="list"></i>All results <span class="count"></span></button><button data-tab="doctor"><i data-i="doc"></i>Doctor notes</button></nav><div class="tools"><button id="speak" aria-pressed="false" aria-label="Narration" data-act="speak"><i data-i="mute"></i><span>Narration</span></button><button data-act="settings" aria-label="Settings" title="Settings"><i data-i="gear"></i></button></div></header>
+<main id="atlas">
+<section id="stage" aria-label="Interactive illustrative anatomy">
+<div class="grid"></div><div id="dust"></div><div class="platform"><div></div><div></div><div></div><div></div></div>
+<div id="view"><canvas id="anatomy" tabindex="0" role="application" aria-roledescription="3D anatomy view" aria-label="Drag to rotate. Scroll or pinch to zoom. Use arrow keys, plus and minus, or Home."></canvas><img hidden id="still" alt="Illustrative anatomy" width="600" height="1200"><svg id="leaders" aria-hidden="true"></svg><div id="labels"></div></div>
+<div class="viewtop"><div class="orient"><b></b><span id="orientation">Anterior</span></div><button class="layerbtn" data-act="layers" aria-expanded="false"><i data-i="layers"></i>Layers</button></div>
+<div id="popover" hidden></div>
+<div id="focus-tools"></div>
+<div id="dock"><div class="controlbar"><button aria-label="Rotate left" title="Rotate left" data-webgl data-c="left"><i data-i="leftturn"></i></button><button title="Rotate right" aria-label="Rotate right" data-webgl data-c="right"><i data-i="rightturn"></i></button><s data-webgl></s><button aria-label="Zoom out" title="Zoom out" data-webgl data-c="out"><i data-i="minus"></i></button><button aria-label="Zoom in" title="Zoom in" data-webgl data-c="in"><i data-i="plus"></i></button><s data-webgl></s><button aria-label="Reset view" title="Reset view" data-webgl data-c="reset"><i data-i="reset"></i></button><button aria-label="Pause motion" title="Pause motion" data-c="pause"><i data-i="pause"></i></button></div>
+<small>Illustrative anatomy · Not a personal scan</small></div>
+</section>
+<section id="panel" aria-label="Report"></section>
+</main>
+<main id="wide" hidden></main></div>
+<dialog id="modal" aria-labelledby="dialogTitle"></dialog><div id="toast" role="status" hidden></div>
+<noscript>Open this private file in a browser with JavaScript enabled.</noscript>
+<!--SCRIPTS--></body></html>

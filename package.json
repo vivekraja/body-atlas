@@ -1,0 +1,18 @@
+{
+  "name": "body-atlas",
+  "version": "0.4.0",
+  "private": true,
+  "description": "Private, offline lab report viewer in a single HTML file. Build packages only; the app itself has no runtime dependencies.",
+  "license": "Apache-2.0",
+  "scripts": {
+    "build": "python3 scripts/build.py dist/BodyAtlas.html --replace",
+    "build:documents": "node assets/build-documents.cjs",
+    "build:graphics": "node assets/build-graphics.cjs",
+    "test": "node tests/test-parser.cjs && node tests/test-guide.cjs && node tests/test-units.cjs"
+  },
+  "devDependencies": {
+    "esbuild": "0.28.2",
+    "pdfjs-dist": "5.4.296",
+    "three": "0.174.0"
+  }
+}
