@@ -205,4 +205,84 @@ for (const text of ['Drax 12 zorps 0 - 15','Test,Value,Unit,Range\nDrax,12,zorps
   assert.match(r.check,/unrecognized unit/i);checks++;
   equal(classify({value:r.value,unit:r.unit,range:r.range,flag:r.flag}).status,'unknown',text);
 }
+// Regression: interpretive reference bands, age and trimester bands and report furniture are not
+// results. Found with invented look-alike reports. Fictional values only.
+const bandHead='Test Name  Result  Unit  Bio. Ref. Interval\n';
+for (const line of ['Pre-diabetic: 5.7 - 6.4','Diabetic: >= 6.5','Non-diabetic : < 5.7 %','Desirable : < 200 mg/dL','Borderline High  200 - 239',
+ 'Near Optimal: 100 - 129','Deficient : < 20 ng/mL','Insufficiency: 20 - 30','Normal: 70 - 100','Impaired Fasting Glucose: 100 - 125','Good control: < 7.0',
+ 'Average risk: 1.0 - 3.0','2nd Trimester  0.2 - 3.0','6-12 years : 11.5 - 15.5','> 60 years: 0.5 - 8.9','Prediabetes  5.7 - 6.4','Equivocal: 0.9 - 1.1',
+ 'Post-menopausal: 25 - 135','SIN No : 12345678','CRM No 4521','Equipment : Example Analyzer 6000','Plot 12, Example Road, Sampletown 500001'])
+  for (const head of ['',bandHead]) equal(parse(head+line),{rows:[],ignored:[line]},JSON.stringify(head+line));
+// The first band printed beside a result stays in its reference field. The following bands add no rows.
+const banded=parse(bandHead+'Glycated marker (HbZ)  5.4  %  Non-diabetic: < 5.7\nPre-diabetic: 5.7 - 6.4\nDiabetic: >= 6.5');
+equal(banded.rows.map(r=>[r.name,r.value,r.unit,r.range,classify(r).status]),[['Glycated marker (HbZ)','5.4','%','Non-diabetic: < 5.7','unknown']]);
+equal(banded.ignored,['Pre-diabetic: 5.7 - 6.4','Diabetic: >= 6.5']);
+// Test names that merely contain a band word are still results.
+for (const [line,name] of [['High Sensitivity CRP  1.2  mg/L  < 3.0','High Sensitivity CRP'],['Low Density Lipoprotein  96  mg/dL  < 100','Low Density Lipoprotein'],
+ ['Reactive Lymphocytes  2  %  0 - 5','Reactive Lymphocytes'],['Pregnancy Test  Negative    Negative','Pregnancy Test'],['Diabetes Risk Index  12  ratio  1 - 20','Diabetes Risk Index'],
+ ['pH  6.0    4.6 - 8.0','pH'],['Sinus Marker  4.0  U/L  1 - 6','Sinus Marker']])
+  for (const head of ['',bandHead]) equal(parse(head+line).rows.map(r=>r.name),[name],JSON.stringify(head+line));
+// A band-like name that carries its own reference is kept and flagged, never dropped.
+assert.match(parse('Normal  5.0  mg/dL  1 - 9').rows[0].check,/reference band/i);checks++;
+assert.match(parse('Marker Q  2 - 5').rows[0].check,/reference band/i);checks++;
+// A blood group is a text finding that starts with a letter.
+for (const [line,name,value] of [['Blood Group  B Positive','Blood Group','B Positive'],['Blood Group : AB Negative','Blood Group','AB Negative'],
+ ['Blood Group O Positive','Blood Group','O Positive'],['ABO Group & Rh Type  A Positive','ABO Group & Rh Type','A Positive']])
+  for (const head of ['',bandHead]) {
+    const out=parse(head+line).rows;
+    equal(out,[{name,value,unit:'',range:'',flag:'',date:'',previous:''}],JSON.stringify(head+line));
+    equal(classify(out[0]).status,'unknown');
+  }
+// Labelled delimiter tables are trusted as printed: the band rule does not apply to them.
+equal(parse('Test,Value,Unit,Range\nNormal,5.0,mg/dL,1 - 9').rows.map(r=>r.name),['Normal']);
+// Regression: a telephone line labelled "Ph" is not a pH result, and a pH result is never taken for
+// a telephone line. The number has to be shaped like a telephone number. Invented numbers only.
+for (const line of ['Ph : 9876543210','Ph: 9876543210','Ph. 9876543210','Ph No : 9876543210','Ph. No. 040-1234 5678','PH: 040-12345678','Ph : +91 98765 43210',
+ 'Ph : (040) 1234 5678','Ph : 9876543210, 040-12345678','Ph  9876543210','ph 1800 123 4567','Ph/Fax : 040-1234 5678','Ph : 91 98765 43210',
+ 'Mob : 9876543210','Mob. 98765 43210','Helpline : 1800 123 4567','Toll Free : 1800 123 4567','WhatsApp : 9876543210','Cell : 9876543210'])
+  for (const head of ['',bandHead]) equal(parse(head+line),{rows:[],ignored:[line]},JSON.stringify(head+line));
+for (const [line,name,value,range] of [['pH  6.0    4.6 - 8.0','pH','6.0','4.6 - 8.0'],['pH 6.0 4.6 - 8.0','pH','6.0','4.6 - 8.0'],['pH : 6.0','pH','6.0',''],
+ ['PH  5.5  5.0 - 8.0','PH','5.5','5.0 - 8.0'],['Ph  6.5  4.6 - 8.0','Ph','6.5','4.6 - 8.0'],['pH  7.40  7.35 - 7.45','pH','7.40','7.35 - 7.45'],['pH 7','pH','7',''],
+ ['pH  6  5 - 8','pH','6','5 - 8'],['pH 14','pH','14',''],['pH (Urine)  6.0    4.6 - 8.0','pH (Urine)','6.0','4.6 - 8.0'],['Urine pH  6.0  4.6 - 8.0','Urine pH','6.0','4.6 - 8.0'],
+ ['pH: 7.38 (7.35 - 7.45)','pH','7.38','(7.35 - 7.45)'],['Ph : 7,40','Ph','7,40','']])
+  for (const head of ['',bandHead]) equal(parse(head+line).rows.map(r=>[r.name,r.value,r.unit,r.range]),[[name,value,'',range]],JSON.stringify(head+line));
+// A pH line that carries whole-number earlier readings has seven digits and no decimal point. It is
+// still not a telephone line, so it stays a row (its fields need review, as its warning says).
+for (const line of ['pH  6  5 - 8  6  7  6','pH 6 5 - 8 6 7 6 5']) {equal(parse(line).rows.length,1,line);equal(parse(line).ignored,[],line);}
+// Tests whose names only start with such a label are unaffected, and a labelled table is trusted.
+equal(parse('Cell count  1200000  /cumm  4000000 - 10000000').rows.map(r=>r.name),['Cell count']);
+equal(parse('Phosphorus  3.4  mg/dL  2.5 - 4.5').rows.map(r=>r.name),['Phosphorus']);
+equal(parse('Test,Value\npH,9876543210').rows.map(r=>r.name),['pH']);
+// Regression: a urine pH or reaction reported in words is a result. The words are accepted only on
+// a pH or reaction line, because "Alkaline" also starts test names.
+for (const [line,name,value,range] of [['pH  Acidic','pH','Acidic',''],['pH : Alkaline','pH','Alkaline',''],['Urine pH  Acidic  Acidic','Urine pH','Acidic','Acidic'],
+ ['Reaction (pH)  Acidic','Reaction (pH)','Acidic',''],['Reaction  Neutral','Reaction','Neutral',''],['pH (Urine)  Acidic    Acidic to Neutral','pH (Urine)','Acidic','Acidic to Neutral']])
+  for (const head of ['',bandHead]) {
+    const out=parse(head+line).rows;
+    equal(out,[{name,value,unit:'',range,flag:'',date:'',previous:''}],JSON.stringify(head+line));
+    equal(classify(out[0]).status,'unknown');
+  }
+for (const [line,name,value,unit,range] of [['Alkaline Phosphatase  96  IU/L  40 - 129','Alkaline Phosphatase','96','IU/L','40 - 129'],['Serum Alkaline Phosphatase 96 IU/L','Serum Alkaline Phosphatase','96','IU/L',''],
+ ['Acid Phosphatase  3.1  U/L  0 - 6','Acid Phosphatase','3.1','U/L','0 - 6'],['Neutral Fats  Absent    Absent','Neutral Fats','Absent','','Absent'],['Reaction time  12  sec  10 - 14','Reaction time','12','sec','10 - 14'],
+ ['pH Acidic Marker  4.0  U/L  1 - 6','pH Acidic Marker','4.0','U/L','1 - 6']])
+  for (const head of ['',bandHead]) equal(parse(head+line).rows.map(r=>[r.name,r.value,r.unit,r.range]),[[name,value,unit,range]],JSON.stringify(head+line));
+// Regression: a test printed without a unit (pH, specific gravity, INR, a ratio or an index), its
+// interval, then only plain numbers. The interval is the reference and the row carries a warning.
+for (const [line,name,value,range] of [['pH  6.0  4.6 - 8.0  5.5  6.5  7.0','pH','6.0','4.6 - 8.0'],['pH 6.0 4.6 - 8.0 5.5','pH','6.0','4.6 - 8.0'],['pH  6  5 - 8  6  7  6','pH','6','5 - 8'],
+ ['Urine pH  6.0  4.6 - 8.0  5.5','Urine pH','6.0','4.6 - 8.0'],['Specific Gravity  1.015  1.005 - 1.030  1.010  1.020','Specific Gravity','1.015','1.005 - 1.030'],
+ ['INR 1.02 0.8 - 1.2 1.1 1.0','INR','1.02','0.8 - 1.2'],['A/G Ratio  1.45  1.2 - 2.2  1.5','A/G Ratio','1.45','1.2 - 2.2']]) {
+  const out=parse(line).rows;
+  equal(out.map(r=>[r.name,r.value,r.unit,r.range]),[[name,value,'',range]],line);
+  assert.match(out[0].check,/after the reference/i);checks++;
+  equal(out[0].source,line);
+}
+// The rule never applies to other names, where a trailing number may belong to the name. These
+// lines read exactly as they did before, each with a warning, so the reviewer repairs them.
+for (const [line,name,value] of [['Factor 8 50 - 150 80','Factor 8 50 - 150','80'],['Interleukin 6  0 - 7  4.2','Interleukin 6 0 - 7','4.2'],['Complement 3 90 - 180 110','Complement 3 90 - 180','110'],
+ ['Marker Z 4.0 1 - 6 3.9','Marker Z 4.0 1 - 6','3.9'],['Interleukin 6  4.2  0 - 7  3.9','Interleukin 6 4.2 0 - 7','3.9']]) {
+  const out=parse(line).rows;
+  equal(out.map(r=>[r.name,r.value,r.range]),[[name,value,'']],line);
+  assert.match(out[0].check,/name contains a number/i);checks++;
+}
+equal(parse('Factor 8  80  50 - 150').rows.map(r=>[r.name,r.value,r.range]),[['Factor 8','80','50 - 150']]);
 console.log('PASS · '+checks+' synthetic import and comparison checks');

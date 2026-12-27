@@ -20,10 +20,15 @@ node "$SKILL/tests/run-checks.mjs" AtlasTest.html 1440 900 /path/to/empty-profil
 | units | unit-fidelity.js | 114 passed |
 | ui | gate-checks.js, interactions.js | 82 passed with WebGL, 69 with `--flat` |
 | hostile | hostile-input.js | 29 passed. Markup and script payloads in every field never become elements, attributes or running code |
+| layouts | layout-regressions.js with fixtures/bands.pdf | 146 passed. Reference bands, age and trimester bands, report furniture and telephone lines never become results; blood groups and worded pH are read as text; genuine pH rows are kept; unitless tests keep their reading when earlier readings follow |
 | smoke | a page from scripts/smoke.py | PASS, 48 checks in 3D and 49 in 2D |
-| Node | test-parser.cjs, test-guide.cjs, test-units.cjs | 246 checks, 77 guide entries, 13 of 13 |
+| Node | test-parser.cjs, test-guide.cjs, test-units.cjs | 464 checks, 77 guide entries, 13 of 13 |
 
-These counts were observed on 27 December 2026 in headless Chrome at 1440 × 900 and 390 × 844. Use a fresh profile folder for each run.
+These counts were observed on 27 December 2026 in headless Chrome at 1440 × 900 and 390 × 844. Use a fresh profile folder for each run. Set `ATLAS_CHROME` to the path of another installed Chromium-based browser to run the suites there. These suites use invented layouts. Passing them does not show how the app reads real reports.
+
+## Self-running pages
+
+`python3 scripts/selftest.py <new-folder>` writes one page per suite, `AtlasSelfTest-<suite>.html`, for browsers that cannot be driven by the runner. Each page is the app plus one suite and the synthetic fixtures. Opened by hand, it ends on a line such as `PASS · 146 of 146 checks · layouts · 3D · 1440px`, lists any failed check on a `FAILED:` line, and sets the tab title. The runner's `smoke` suite reads the same line. The script refuses to replace an existing page. Never use these pages with real reports.
 
 ## Expected behavior
 

@@ -2,6 +2,7 @@
 // Usage: node run-checks.mjs <app.html> <width> <height> <throwaway-profile-dir> [suite] [--flat]
 // Suites: checks (default, regression and corpus), units (unit review), ui (interactions),
 // hostile (markup and script payloads through every text entry point),
+// layouts (reference bands, blood groups and furniture found with look-alike reports),
 // smoke (a page made by scripts/smoke.py, which runs tests/browser.js by itself).
 // --flat hides WebGL 2 so the 2D illustrations are exercised. Use only fictional inputs.
 // Uses the already installed Chrome, a throwaway profile and blocked name resolution.
@@ -14,9 +15,10 @@ const here = path.dirname(fileURLToPath(import.meta.url));
 const args = process.argv.slice(2).filter(a => a !== '--flat');
 const flat = process.argv.includes('--flat');
 const [app, width, height, profile, suite = 'checks'] = args;
-const suites = {checks: ['checks.js'], units: ['unit-fidelity.js'], ui: ['gate-checks.js', 'interactions.js'], hostile: ['hostile-input.js'], smoke: []};
-if (!app || !profile || !suites[suite]) { console.log('Usage: node run-checks.mjs <app.html> <width> <height> <profile-dir> [checks|units|ui|hostile|smoke] [--flat]'); process.exit(2); }
-const chrome = '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome';
+const suites = {checks: ['checks.js'], units: ['unit-fidelity.js'], ui: ['gate-checks.js', 'interactions.js'], hostile: ['hostile-input.js'], layouts: ['layout-regressions.js'], smoke: []};
+if (!app || !profile || !suites[suite]) { console.log('Usage: node run-checks.mjs <app.html> <width> <height> <profile-dir> [checks|units|ui|hostile|layouts|smoke] [--flat]'); process.exit(2); }
+// ATLAS_CHROME may name another installed Chromium-based browser, such as Microsoft Edge.
+const chrome = process.env.ATLAS_CHROME || '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome';
 const proc = spawn(chrome, ['--headless=new', '--user-data-dir=' + profile, '--no-first-run', '--disable-background-networking',
   '--disable-sync', '--disable-extensions', '--host-resolver-rules=MAP * ~NOTFOUND', '--remote-debugging-port=0',
   `--window-size=${width},${height}`, 'about:blank'], {stdio: ['ignore', 'ignore', 'pipe']});

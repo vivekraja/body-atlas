@@ -82,7 +82,31 @@ MULTI_3 = [
     (60, 70, 9, False, '*** End of Report ***'), (60, 40, 9, False, 'Page 3 of 3'),
 ]
 
-PDFS = {'layout.pdf': [LAYOUT], 'qualifier.pdf': [QUALIFIER], 'trends.pdf': [TRENDS], 'brackets.pdf': [BRACKETS], 'multipage.pdf': [MULTI_1, MULTI_2, MULTI_3]}
+# Interpretive reference bands printed under the reference column, a blood group and report
+# furniture. Band lines and furniture must never become results.
+BANDS = [
+    (60, 810, 14, True, 'SYNTHETIC DEMO ONLY'),
+    (60, 785, 11, True, 'FICTIONAL METABOLIC PANEL'),
+    (60, 770, 8, False, 'SIN No : 12345678'), (300, 770, 8, False, 'Instrument : Example Analyzer 6000'),
+    (60, 750, 10, True, 'Test Name'), (250, 750, 10, True, 'Result'), (310, 750, 10, True, 'Unit'), (380, 750, 10, True, 'Bio. Ref. Interval'),
+    (60, 725, 10, False, 'Glycated marker (HbZ)'), (250, 725, 10, False, '5.4'), (310, 725, 10, False, '%'), (380, 725, 10, False, 'Non-diabetic: < 5.7'),
+    (380, 711, 10, False, 'Pre-diabetic: 5.7 - 6.4'),
+    (380, 697, 10, False, 'Diabetic: >= 6.5'),
+    (60, 672, 10, False, 'Total lipid marker'), (250, 672, 10, False, '182'), (310, 672, 10, False, 'mg/dL'), (380, 672, 10, False, 'Desirable: < 200'),
+    (380, 658, 10, False, 'Borderline High: 200 - 239'),
+    (380, 644, 10, False, 'High: >= 240'),
+    (60, 619, 10, False, 'Vitamin marker (25-XY)'), (250, 619, 10, False, '22.4'), (310, 619, 10, False, 'ng/mL'), (380, 619, 10, False, 'Deficiency: < 20'),
+    (380, 605, 10, False, 'Insufficiency: 20 - 30'),
+    (380, 591, 10, False, 'Sufficiency: 30 - 100'),
+    (60, 566, 10, False, 'Hormone marker'), (250, 566, 10, False, '1.8'), (310, 566, 10, False, 'mIU/L'), (380, 566, 10, False, '0.35 - 5.50'),
+    (380, 552, 10, False, '1st Trimester: 0.1 - 2.5'),
+    (380, 538, 10, False, '2nd Trimester: 0.2 - 3.0'),
+    (60, 513, 10, False, 'Blood Group'), (250, 513, 10, False, 'B Positive'),
+    (60, 488, 10, False, 'Quillate count'), (250, 488, 10, False, '240'), (310, 488, 10, False, '10^3/uL'), (380, 488, 10, False, '150 - 410'),
+    (60, 60, 9, False, 'Illustrative arbitrary values for software testing only.'),
+]
+
+PDFS = {'layout.pdf': [LAYOUT], 'qualifier.pdf': [QUALIFIER], 'trends.pdf': [TRENDS], 'brackets.pdf': [BRACKETS], 'multipage.pdf': [MULTI_1, MULTI_2, MULTI_3], 'bands.pdf': [BANDS]}
 
 
 def pdf(pages):

@@ -39,12 +39,48 @@
   function reviewWarning(r) {
     return [r.check===unrecognized?'':r.check,unitWarning(r.unit)].filter(Boolean).join(' ');
   }
-  const metaRE = /^(?:(?:patient|sample|specimen|case|lab|request|report|order|visit|accession|registration|invoice|receipt|phone|mobile|contact|address|doctor|referr(?:ed|ing)|collection|received|collected|date|time|dob|sex|age|gender|page|method|notes?|comment|interpretation|reference|range|name|printed|id|barcode|uhid|mrn|hospital|facility|verified|authori[sz]ed|reg|bill|client|customer|sr|serial|tel|telephone|fax|e-?mail|website|www|version|floor|tower|cin|gst)\b|(?:total\s+)?(?:cost|amount|price)\b)/i;
+  const metaRE = /^(?:(?:patient|sample|specimen|case|lab|request|report|order|visit|accession|registration|invoice|receipt|phone|mobile|contact|address|doctor|referr(?:ed|ing)|collection|received|collected|date|time|dob|sex|age|gender|page|method|notes?|comment|interpretation|reference|range|name|printed|id|barcode|uhid|mrn|hospital|facility|verified|authori[sz]ed|reg|bill|client|customer|sr|serial|tel|telephone|fax|e-?mail|website|www|version|floor|tower|cin|gst|gstin|sin|crm|equipment|instrument|analy[sz]er|plot|processed)\b|(?:total\s+)?(?:cost|amount|price)\b)/i;
   // A printed date marks a heading or report metadata. Such a line is never guessed into a result.
   const month = '(?:jan(?:uary)?|feb(?:ruary)?|mar(?:ch)?|apr(?:il)?|may|june?|july?|aug(?:ust)?|sep(?:t(?:ember)?)?|oct(?:ober)?|nov(?:ember)?|dec(?:ember)?)';
   const dateRE = new RegExp('(?:^|[^\\p{L}\\d.,/\\-])(?:\\d{1,2}([/.\\-])\\d{1,2}\\1(?:\\d{4}|\\d{2})|\\d{4}([/.\\-])\\d{1,2}\\2\\d{1,2}|\\d{1,2}(?:st|nd|rd|th)?[\\s,./\\-]{0,3}'+month+'[\\s,./\\-]{1,3}(?:\\d{4}|\\d{2})|'+month+'[\\s.]{1,2}\\d{1,2}(?:st|nd|rd|th)?[\\s,]{1,3}\\d{4}|'+month+'[\\s,./\\-]{1,3}\\d{4})(?![\\p{L}\\d])','iu');
   // A sex or age label on its own introduces a conditional reference line, not a test.
   const qualifierRE = /^(?:adult\s+)?(?:males?|females?|men|women|adults?|child(?:ren)?|infants?|newborns?|neonates?|boys?|girls?|pregnan(?:t|cy))$/i;
+  // A label that names a reference band, such as "Desirable", "Pre-diabetic", "2nd Trimester" or
+  // "1 - 5 years", introduces an interpretive reference line, not a test.
+  const bandRE = new RegExp('^(?:'+[
+    '(?:very\\s+|near\\s+|above\\s+|below\\s+|borderline\\s+|mildly\\s+|moderately\\s+|severely\\s+)?(?:normal|desirable|optimal|optimum|high|low|elevated|abnormal|acceptable|ideal|target|goal)(?:\\s+(?:range|value|level)s?)?',
+    'borderline(?:\\s+(?:high|low))?', 'near\\s+optimal|above\\s+optimal',
+    '(?:non|pre)?[-\\s]?diabet(?:ic|es)(?:\\s+mellitus)?', 'impaired\\s+(?:fasting\\s+glucose|glucose\\s+tolerance)', 'at\\s+risk',
+    '(?:mild|moderate|severe)?\\s*(?:deficien(?:t|cy)|insufficien(?:t|cy)|sufficien(?:t|cy)|toxic(?:ity)?|adequate|inadequate)',
+    '(?:good|fair|poor|excellent|satisfactory|unsatisfactory)\\s+control',
+    '(?:low|average|moderate|intermediate|high|very\\s+high|increased)\\s+risk',
+    '(?:1st|2nd|3rd|first|second|third)\\s+trimester',
+    '(?:[<>≤≥]=?\\s*)?\\d{1,3}(?:\\s*(?:-|–|to)\\s*\\d{1,3})?\\s*(?:years?|yrs?|months?|weeks?|days?)(?:\\s*(?:and|&)\\s*above)?',
+    '(?:eu|hypo|hyper)thyroid(?:ism)?', '(?:pre|post|peri)[-\\s]?menopaus(?:al|e)', '(?:follicular|luteal|ovulatory|ovulation)(?:\\s+(?:phase|peak))?', 'mid[-\\s]?cycle(?:\\s+peak)?',
+    '(?:non[-\\s]?reactive|reactive|positive|negative|equivocal|indeterminate|gr[ae]y\\s+zone)'
+  ].join('|')+')$','i');
+  const bandName = name => name.replace(/[\s:\-–—]+$/,'').replace(/\s+/g,' ').trim();
+  const bandWarning='The name reads like a reference band. Check that this line is a result.';
+  // A blood group is a text finding whose first word is a letter, so it is read on its own.
+  const groupRE = /^(blood\s*group(?:ing)?(?:\s*(?:&|and|\/)\s*rh(?:\s*(?:typing|type|factor))?)?|abo\s*(?:group|type)(?:\s*(?:&|and|\/)\s*rh(?:\s*(?:typing|type|factor|\(d\)))?)?)\s*[:\-–]?\s+["'“]?((?:AB|A|B|O)["'”]?(?:\s*rh)?(?:\s*\(?d\)?)?\s*(?:positive|negative|pos|neg|\+ve|-ve|\+|-))$/i;
+  // A urine pH or reaction reported in words. "Alkaline" also starts test names such as "Alkaline
+  // Phosphatase", so these words are accepted as a finding only on a line that is a pH or reaction row.
+  const reactionRE = /^((?:urine\s+|urinary\s+)?ph(?:\s*\((?:urine|reaction)\))?|(?:urine\s+|urinary\s+)?reaction(?:\s*\(ph\))?)\s*[:\-–]?\s+(acidic|alkaline|neutral)(?:\s+(acidic|alkaline|neutral|acidic\s+to\s+neutral))?$/i;
+  const unitlessName = /^(?:(?:urine|urinary|blood|arterial|venous)\s+)?ph(?:\s*\([^)]{1,20}\))?$|^(?:urine\s+)?specific\s+gravity$|^(?:pt[\s-]*)?inr$|\b(?:ratio|index)$/i;
+  // "Ph : 98765 43210" is a telephone line, while "pH  6.0  4.6 - 8.0" is a result. The label alone
+  // cannot tell them apart, so the number must be shaped like a telephone number: digits and
+  // separators only, no decimal point, at least seven digits, and either a first group of three or
+  // more digits, a leading + or bracket, or a run of five digits. A pH reading and its reference
+  // never fit that shape, because pH values have at most two digits before any decimal point.
+  const phoneLabel = /^(?:ph(?:one)?|mob(?:ile)?|cell|tel|fax|helpline|toll[\s-]*free|whats\s*app|landline)\.?(?:\s*\/\s*(?:fax|mob(?:ile)?|ph(?:one)?))?(?:\s*(?:no|num(?:ber)?|#)\.?)?\s*[:#\-–]?\s*(?=[+(\d])/i;
+  const phoneLine = line => {
+    const label=phoneLabel.exec(line);
+    if (!label) return false;
+    const rest=line.slice(label[0].length).trim();
+    if (!/^[+(]?\d[\d\s\-()\/,+]*$/.test(rest)) return false;
+    const digits=rest.replace(/\D/g,'').length, first=/^[+(]?(\d+)/.exec(rest)[1].length;
+    return digits>=7 && (first>=3 || /^[+(]/.test(rest) || /\d{5}/.test(rest));
+  };
   // "3.2 mg/L" is a reading and its unit, not a test name.
   const measureOnly = name => {
     const t=name.split(/\s+/);
@@ -245,6 +281,7 @@
     const bare=!r.unit && !r.range && !r.flag;
     if (bare && /^(?:19|20)\d\d$/.test(r.value)) r.check='Reading looks like a year. This line may be a heading.';
     else if (/\s[+\-−]?\d+(?:[.,]\d+)?(?=\s|$)/.test(r.name)) r.check='The test name contains a number. Check which number is the reading.';
+    else if (bare && intervalRE.test(r.value)) r.check='The reading is a range and no reference was read. This line may be a reference band, not a result.';
     else if (bare && scalarRE.test(r.value)) r.check='No unit or range was read on this line. Check that it is a result.';
   }
   function candidate(name,parts,first='') {
@@ -314,6 +351,19 @@
         }
         if (isRef(left) && isUnit(right)) {r.range=left; r.unit=right; return r;}
       }
+      // The same shape with no unit: one plain reading, a numeric interval, then only plain numbers.
+      // Without a unit to anchor the reading, a name ending in a number, such as "Factor 8", could
+      // lose that number to the reading. So this applies only to tests that are printed without a
+      // unit (pH, specific gravity, INR, ratios and indexes) and whose name holds no free-standing
+      // number. The later numbers stay unused and the row says so.
+      if (unitlessName.test(name) && !/(?:^|\s)[+\-−]?\d+(?:[.,]\d+)?(?=\s|$)/.test(name) && /^[+\-−]?[\d.]+$/.test(r.value) && scalarRE.test(r.value)) {
+        for (let k=1;k<parts.length;k++) {
+          const ref=parts.slice(0,k).join(' '), tail=parts.slice(k);
+          if (intervalRE.test(ref) && tail.length<=6 && tail.every(t=>/^[+\-−]?[\d.]+$/.test(t) && scalarRE.test(t))) {
+            r.range=ref; r.check='Numbers after the reference were not used. They may be earlier readings.'; return r;
+          }
+        }
+      }
       // Preserve an unfamiliar single word only between an unambiguous scalar and
       // a complete numeric interval. It remains a draft and cannot be compared.
       const token=parts[0], interval=parts.slice(1).join(' ');
@@ -327,6 +377,10 @@
   }
   function freeform(line) {
     if (line.length>1000 || metaRE.test(line) || dateRE.test(line)) return null;
+    const group=groupRE.exec(line.replace(/\s+/g,' ').trim());
+    if (group) return {name:clean(group[1]),value:clean(group[2]),unit:'',range:'',flag:'',date:'',previous:''};
+    const reaction=reactionRE.exec(line.replace(/\s+/g,' ').trim());
+    if (reaction) return {name:clean(reaction[1]),value:clean(reaction[2]),unit:'',range:clean(reaction[3]),flag:'',date:'',previous:''};
     // Strong column gaps are preferred, then allow single-spaced pasted rows.
     let norm=line.replace(/^[\d]{1,3}[.)]\s+/,'').replace(/:\s*/g,'  ').trim();
     // "Male : 13 - 17" style lines qualify a reference. They stay visible outside the table.
@@ -365,6 +419,7 @@
       const line=raw.trim();
       if (!line) continue;
       if (line.length>8192) {ignored.push(line); continue;}
+      if (phoneLine(line)) {ignored.push(line); continue;}
       let head=null;
       for (const sep of ['\t','|',';',',','  ']) {
         if (!line.includes(sep)) continue;
@@ -404,6 +459,12 @@
         if (!r && table.sep!=='  ') {ignored.push(line);continue;}
       }
       if (!r) {r=freeform(line); if (r) doubt(r);}
+      // In free text and space-aligned tables a reference-band label is never a test. Without a
+      // separate reference the line is set aside, where it stays visible. With one it is kept and flagged.
+      if (r && (!table || table.sep==='  ' || !raw.includes(table.sep)) && bandRE.test(bandName(r.name))) {
+        if (!r.range) {ignored.push(line); continue;}
+        if (!r.check) r.check=bandWarning;
+      }
       // Keep the line each row was read from, so the reviewer can audit it later in the session.
       if (r) {
         if (!r.check && unitWarning(r.unit)) r.check=unrecognized;
